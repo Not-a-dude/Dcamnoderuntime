@@ -203,11 +203,19 @@ Java_com_dcamnoderuntime_NodeRuntimeService_openSessionNative(
                 msg += ": ";
                 msg += dlerr;
             }
+            if (name.rfind("libvulkan_", 0) == 0) {
+                __android_log_print(ANDROID_LOG_WARN, "DcamNodeRuntime",
+                                    "%s (falling back to system Vulkan)", msg.c_str());
+                continue;
+            }
             logOpenError(msg);
             destroySession(env, s);
             return 0;
         }
         s->dependencies.push_back(dep);
+        if (name.rfind("libvulkan_", 0) == 0) {
+            setenv("DCAM_VK_ICD", name.c_str(), 1);
+        }
     }
 
     android_dlextinfo info{};

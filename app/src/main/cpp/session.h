@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dcam_node_abi.h"
+#include "vk_context.h"
 #include <jni.h>
 #include <android/native_window.h>
 #include <android/surface_control.h>
@@ -60,6 +61,7 @@ struct NativeSession {
     void* library = nullptr;
     std::vector<void*> dependencies;
     DcamHostApi host_api{};
+    VkContextManager vk_context;
     DcamNodeApi node_api{};
     std::vector<DcamNodeApi> node_apis;
     std::vector<NativeNodeInstance> nodes;

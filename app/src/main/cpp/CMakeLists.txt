@@ -9,6 +9,7 @@ add_library(dcam_node_loader SHARED
     session.cpp
     host_api.cpp
     graph.cpp
+    vk_context.cpp
 )
 
 target_include_directories(dcam_node_loader PRIVATE

@@ -445,6 +445,16 @@ void initHostApi(DcamHostApi* api, void* ctx) {
     api->complete_artifact = hostCompleteArtifact;
     api->emit_frame = hostEmitFrame;
     api->release_zsl_frame_for_node = hostReleaseZslFrameForNode;
+    api->get_vulkan_context = [](void* ctx, DcamVulkanContext* out_vk) -> DcamStatus {
+        auto* s = reinterpret_cast<NativeSession*>(ctx);
+        if (!s) return DCAM_ERROR_INVALID_ARGUMENT;
+        return s->vk_context.getContext(out_vk);
+    };
+    api->request_vulkan_extensions = [](void* ctx, const char* const* exts, uint32_t count) -> DcamStatus {
+        auto* s = reinterpret_cast<NativeSession*>(ctx);
+        if (!s) return DCAM_ERROR_INVALID_ARGUMENT;
+        return s->vk_context.requestExtensions(exts, count);
+    };
 }
 
 } // extern "C"
