@@ -407,6 +407,32 @@ class NodeRuntimeService : Service() {
                 closeRuntimeSession(session)
                 return response.fail(STATUS_BAD_STATE, "Session ID raced with another open")
             }
+            val nodeSessionJson = getSessionConfigNative(handle)
+            val sessionSpec = try {
+                if (nodeSessionJson != null) {
+                    require(nodeSessionJson.isNotBlank()) { "Init node returned empty or failed session config" }
+                    JSONObject(nodeSessionJson)
+                } else {
+                    null
+                }
+            } catch (error: Throwable) {
+                closeRuntimeSession(session)
+                return response.fail(
+                    STATUS_INVALID_ARGUMENT,
+                    "Invalid session config JSON: ${error.message ?: error.javaClass.simpleName}",
+                )
+            }
+            response.operationMode = sessionSpec?.optInt("operationMode", 0) ?: 0
+            response.stillFormat = sessionSpec?.optInt("stillFormat", 0) ?: 0
+            response.stillWidth = sessionSpec?.optInt("stillWidth", 0) ?: 0
+            response.stillHeight = sessionSpec?.optInt("stillHeight", 0) ?: 0
+            response.stillUsage = sessionSpec?.optLong("stillUsage", 0L) ?: 0L
+            response.previewWidth = sessionSpec?.optInt("previewWidth", 0) ?: 0
+            response.previewHeight = sessionSpec?.optInt("previewHeight", 0) ?: 0
+            response.aeFpsMin = sessionSpec?.optInt("aeFpsMin", 0) ?: 0
+            response.aeFpsMax = sessionSpec?.optInt("aeFpsMax", 0) ?: 0
+            response.sessionParametersJson =
+                sessionSpec?.optJSONObject("sessionParameters")?.toString() ?: "{}"
             response.status = STATUS_OK
             response.sessionId = sessionId
             response.grantedZslDepth = grantedZslDepth
@@ -776,6 +802,7 @@ class NodeRuntimeService : Service() {
     ): Int
     private external fun evictZslFrameNative(handle: Long, frameId: Long): Int
     private external fun flushSessionNative(handle: Long): Int
+    private external fun getSessionConfigNative(handle: Long): String?
     private external fun closeSessionNative(handle: Long)
 
     companion object {

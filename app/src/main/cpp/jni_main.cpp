@@ -601,6 +601,33 @@ JNIEXPORT jint JNICALL Java_com_dcamnoderuntime_NodeRuntimeService_flushSessionN
     return status;
 }
 
+JNIEXPORT jstring JNICALL
+Java_com_dcamnoderuntime_NodeRuntimeService_getSessionConfigNative(JNIEnv* env, jobject, jlong h) {
+    auto* s = reinterpret_cast<NativeSession*>(h);
+    if (!s || s->nodes.empty()) return nullptr;
+    constexpr size_t required_size =
+            offsetof(DcamNodeApi, get_session_config) + sizeof(DcamNodeApi::get_session_config);
+    // Only query the graph entry/init node (nodes[0]).
+    const NativeNodeInstance& init_node = s->nodes[0];
+    if (init_node.api.struct_size < required_size || !init_node.api.get_session_config) {
+        return nullptr;
+    }
+    char buf[16384];
+    buf[0] = '\0';
+    const DcamStatus st = init_node.api.get_session_config(init_node.handle, buf, sizeof(buf));
+    buf[sizeof(buf) - 1] = '\0';
+    if (st == DCAM_ERROR_UNSUPPORTED) return nullptr;
+    if (st != DCAM_OK) {
+        logOpenError("Init node get_session_config failed with status " + std::to_string(st));
+        return env->NewStringUTF("");
+    }
+    if (buf[0] == '\0') {
+        logOpenError("Init node get_session_config returned DCAM_OK with empty JSON");
+        return env->NewStringUTF("");
+    }
+    return env->NewStringUTF(buf);
+}
+
 JNIEXPORT void JNICALL Java_com_dcamnoderuntime_NodeRuntimeService_closeSessionNative(JNIEnv* env, jobject, jlong h) {
     destroySession(env, (NativeSession*)h);
 }
